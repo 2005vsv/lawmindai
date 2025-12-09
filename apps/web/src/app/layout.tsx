@@ -1,7 +1,7 @@
 // React & Next.js imports
-import type React from "react";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import type React from "react";
 
 // Third-party providers
 import { ClerkProvider } from "@clerk/nextjs";
@@ -10,7 +10,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
 
 // Internal providers
-import { ThemeProvider, ConvexProvider } from "@/components/providers";
+import { ConvexProvider, ThemeProvider } from "@/components/providers";
 
 // UI Components
 import { Toaster } from "@/components/ui/sonner";

@@ -1,8 +1,8 @@
 // Gemini legal document check is now handled in the backend (Convex action).
-import type { Id } from "../../convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
 import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { api } from "../../convex/_generated/api";
-import { useMutation, useQuery } from "convex/react";
+import type { Id } from "../../convex/_generated/dataModel";
 
 /**
  * Unified document entry that combines document and analysis data
@@ -319,17 +319,26 @@ export const documentUtils = {
  * @param convex - The Convex client instance for database operations
  * @param file - The file object to upload
  * @param userId - The Clerk user ID of the document owner
+ * @param userName - The user's display name
+ * @param userEmail - The user's email address
+ * @param userAvatar - The user's avatar URL
  * @return Promise resolving to upload result with document ID and success status
  */
 export async function uploadDocument(
   convex: any,
   file: File,
-  userId: string
+  userId: string,
+  userName: string,
+  userEmail: string,
+  userAvatar: string
 ): Promise<{ documentId: Id<"documents">; success: boolean; error?: string }> {
   try {
     const documentId = await convex.mutation(api.documents.createDocument, {
       title: file.name,
       userId: userId,
+      userName: userName,
+      userEmail: userEmail,
+      userAvatar: userAvatar,
       fileType: file.type,
       fileSize: file.size,
     });

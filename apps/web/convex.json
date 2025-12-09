@@ -1,0 +1,27 @@
+{
+  "node": {
+    "polyfill": true
+  },
+  "external": [
+    "@langchain/core",
+    "@langchain/core/documents",
+    "@langchain/core/utils/env",
+    "@langchain/core/language_models/chat_models",
+    "@langchain/core/embeddings",
+    "@langchain/core/utils/chunk_array",
+    "@langchain/core/runnables",
+    "@langchain/core/utils/types",
+    "@langchain/core/output_parsers",
+    "@langchain/core/document_loaders/base",
+    "@langchain/core/utils/tiktoken",
+    "@langchain/core/utils/json_schema",
+    "@langchain/core/messages",
+    "@langchain/core/utils/function_calling",
+    "@langchain/core/outputs",
+    "@langchain/core/language_models/base",
+    "@langchain/google-genai",
+    "@langchain/community",
+    "langchain",
+    "@langchain/textsplitters"
+  ]
+}

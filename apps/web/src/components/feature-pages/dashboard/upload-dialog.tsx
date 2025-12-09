@@ -1,14 +1,6 @@
 "use client";
 
-import * as React from "react";
-import {
-  X,
-  FileText,
-  AlertCircle,
-  Upload,
-  File,
-  CheckCircle,
-} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,12 +11,19 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { toast } from "sonner";
 import { uploadDocument } from "@/lib";
-import { useDocument } from "@/lib/document-utils";
+import { useAuth, useUser } from "@clerk/nextjs";
 import { useConvex } from "convex/react";
-import { useAuth } from "@clerk/nextjs";
+import {
+  AlertCircle,
+  CheckCircle,
+  File,
+  FileText,
+  Upload,
+  X,
+} from "lucide-react";
+import * as React from "react";
+import { toast } from "sonner";
 import { api } from "../../../../convex/_generated/api";
 
 interface UploadDialogProps {
@@ -49,6 +48,7 @@ export function UploadDialog({
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const convex = useConvex();
   const { userId } = useAuth();
+  const { user } = useUser();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -75,14 +75,15 @@ export function UploadDialog({
   };
 
   const handleUpload = async () => {
-    if (!file || !userId) return;
-    if (!file) {
+    if (!file || !userId || !user) {
       toast.error("Please select a file to upload.");
       return;
     }
+    
     setUploading(true);
     setProgress(0);
     setError(null);
+    
     try {
       // Start progress animation
       const progressInterval = setInterval(() => {
@@ -91,7 +92,8 @@ export function UploadDialog({
         );
       }, 300);
       // Upload to Convex
-      const result = await uploadDocument(convex, file, userId);
+      
+      const result = await uploadDocument(convex, file, userId, user.firstName || user.username || "Unknown", user.primaryEmailAddress?.emailAddress || "", user.imageUrl || "");
       clearInterval(progressInterval);
       if (result.success) {
         setProgress(100);
@@ -158,16 +160,27 @@ export function UploadDialog({
           handleClose();
         }, 1200);
       } else {
-        setError(result.error || "Upload failed");
+        const errorMsg = result.error || "Upload failed";
+        setError(errorMsg);
         setProgress(0);
-        toast.error(result.error || "An error occurred during upload.");
+        toast.error(errorMsg);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Upload failed");
+    } catch (err: any) {
+      console.error("[UploadDialog] Upload error:", err);
+      
+      // Provide user-friendly error messages
+      let errorMessage = "An error occurred during upload.";
+      if (err.message?.includes("network") || err.message?.includes("fetch")) {
+        errorMessage = "Network error. Please check your connection and try again.";
+      } else if (err.message?.includes("timeout")) {
+        errorMessage = "Upload timed out. Please try again.";
+      } else if (err.message) {
+        errorMessage = err.message;
+      }
+      
+      setError(errorMessage);
       setProgress(0);
-      toast.error(
-        err instanceof Error ? err.message : "An error occurred during upload."
-      );
+      toast.error(errorMessage);
     } finally {
       setUploading(false);
     }

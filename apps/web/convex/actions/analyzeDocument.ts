@@ -133,7 +133,7 @@ export const analyzeDocument: ReturnType<typeof action> = action({
           .replace(/{{DOCUMENT_CONTENT}}/g, document.content),
       ].join("\n\n");
 
-      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+      const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
       let attempts = 0;
       const maxRetries = 5;
@@ -230,7 +230,7 @@ export const analyzeDocument: ReturnType<typeof action> = action({
         metadata: {
           processingTime,
           promptVersion: "2.0",
-          aiModel: "gemini-1.5-pro",
+          aiModel: "gemini-2.5-flash",
           retries: attempts,
         },
         updatedAt: Date.now(),

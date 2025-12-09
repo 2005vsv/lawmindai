@@ -1,8 +1,14 @@
 "use client";
 
-import * as React from "react";
-import { Grid3X3, List, Search, Upload, FileText } from "lucide-react";
-import { useRouter } from "next/navigation";
+import {
+  AnalyticsCard,
+  Charts,
+  DocumentCard,
+  DocumentTable,
+  PostUploadDialog,
+  UploadDialog
+} from "@/components/feature-pages/dashboard";
+import { TopNavigation } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -15,30 +21,21 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { TopNavigation } from "@/components/layout";
 import {
-  AnalyticsCard,
-  Charts,
-  DocumentCard,
-  DocumentTable,
-  UploadDialog,
-  PostUploadDialog,
-  SyncUserOnLoad
-} from "@/components/feature-pages/dashboard";
-import { useUser } from "@clerk/nextjs";
-import { useConvex } from "convex/react";
-import { useAnalysisStore } from "@/store/analysis.store";
-import {
-  usePagination,
   calculateTotalPages,
   useDashboardAnalytics,
-  useFormattedUser,
-  useUnifiedDocuments,
+  usePagination,
+  useUnifiedDocuments
 } from "@/hooks";
+import { useAnalysisStore } from "@/store/analysis.store";
+import { useAuth, useUser } from "@clerk/nextjs";
+import { useConvex } from "convex/react";
+import { FileText, Grid3X3, List, Search, Upload } from "lucide-react";
+import { useRouter } from "next/navigation";
+import * as React from "react";
 
-import type { DocumentEntry } from "@/lib";
-import { formatDateForDisplay } from "@/lib";
 import { LoadingSpinner } from "@/components/shared";
+import type { DocumentEntry } from "@/lib";
 import type { Id } from "../../../../convex/_generated/dataModel";
 
 const ITEMS_PER_PAGE = 6;
@@ -73,31 +70,28 @@ export default function DashboardPage() {
     React.useState<Id<"documents"> | null>(null);
   const [uploadedFileName, setUploadedFileName] = React.useState<string>("");
 
-  const { user } = useUser();
+  const { userId, isLoaded: authLoaded } = useAuth();
+  const { user, isLoaded: userLoaded } = useUser();
   const convex = useConvex();
   const { analyses, isLoading, error, fetchAnalyses } = useAnalysisStore();
-  const userInfo = useFormattedUser();
+
+  const isLoaded = authLoaded && userLoaded;
 
   // Use unified documents hook to get both analyzed and unanalyzed documents
+  // Always call the hook to maintain consistent hook order
+  const stableUserId = userId || undefined;
   const {
     documents: unifiedDocuments,
     isLoading: documentsLoading,
     error: documentsError,
-  } = useUnifiedDocuments(user?.id);
+  } = useUnifiedDocuments(stableUserId, user);
 
-  // Calculate analytics using custom hook
+  // Calculate analytics using custom hook - always call to maintain hook order
   const {
     metrics,
     analyticsCards,
     isLoading: analyticsLoading,
-  } = useDashboardAnalytics();
-
-  // Fetch analyses when user is available
-  React.useEffect(() => {
-    if (user?.id) {
-      fetchAnalyses(convex, user.id);
-    }
-  }, [user?.id, fetchAnalyses, convex]);
+  } = useDashboardAnalytics(user);
 
   // Filter documents based on search query
   const filteredDocuments = React.useMemo((): DocumentEntry[] => {
@@ -124,6 +118,33 @@ export default function DashboardPage() {
 
   // Get properly typed current documents for components
   const currentDocuments = data.currentItems as DocumentEntry[];
+
+  const userInfo = {
+    firstName: user?.firstName || user?.username || "User"
+  };
+
+  // Redirect to sign-in if not authenticated or if user data is not available
+  React.useEffect(() => {
+    if (isLoaded) {
+      // If not authenticated, redirect to sign-in
+      if (!userId) {
+        router.push("/sign-in");
+        return;
+      }
+      // If authenticated but no user object, also redirect (indicates incomplete auth)
+      if (!user) {
+        router.push("/sign-in");
+        return;
+      }
+    }
+  }, [isLoaded, userId, user, router]);
+
+  // Fetch analyses when user is available
+  React.useEffect(() => {
+    if (user?.id) {
+      fetchAnalyses(convex, user.id);
+    }
+  }, [user?.id, fetchAnalyses, convex]);
 
   // Reset to first page when search changes
   React.useEffect(() => {

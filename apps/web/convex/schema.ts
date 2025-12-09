@@ -94,7 +94,7 @@ export default defineSchema({
       v.literal("failed")
     ),
     partyPerspective: v.optional(v.string()),
-    analysisBias: v.union(v.literal("neutral"), v.literal("favorable")),
+    analysisBias: v.union(v.literal("neutral"), v.literal("favorable"), v.literal("risk")),
     document: v.optional(
       v.object({
         id: v.string(),
@@ -376,4 +376,207 @@ export default defineSchema({
     .index("by_author", ["authorId"])
     .index("by_usage", ["usageCount"])
     .index("by_active", ["isActive"]),
+
+  /**
+   * Contract templates table - stores contract templates
+   */
+  contract_templates: defineTable({
+    /** Template name */
+    name: v.string(),
+    /** Template description */
+    description: v.string(),
+    /** Template category */
+    category: v.string(),
+    /** Template type */
+    type: v.union(
+      v.literal("nda"),
+      v.literal("service_agreement"),
+      v.literal("employment"),
+      v.literal("lease"),
+      v.literal("purchase"),
+      v.literal("partnership"),
+      v.literal("licensing"),
+      v.literal("consulting"),
+      v.literal("vendor"),
+      v.literal("custom")
+    ),
+    /** Template content */
+    content: v.string(),
+    /** Template variables */
+    variables: v.array(
+      v.object({
+        name: v.string(),
+        type: v.union(
+          v.literal("text"),
+          v.literal("number"),
+          v.literal("date"),
+          v.literal("select")
+        ),
+        required: v.boolean(),
+        placeholder: v.optional(v.string()),
+        options: v.optional(v.array(v.string())),
+      })
+    ),
+    /** Template tags */
+    tags: v.optional(v.array(v.string())),
+    /** Usage count */
+    usageCount: v.number(),
+    /** Whether template is active */
+    isActive: v.boolean(),
+    /** Template author user ID */
+    authorId: v.id("users"),
+    /** Template creation timestamp */
+    createdAt: v.number(),
+    /** Last template update timestamp */
+    updatedAt: v.number(),
+  })
+    .index("by_category", ["category"])
+    .index("by_type", ["type"])
+    .index("by_author", ["authorId"])
+    .index("by_active", ["isActive"]),
+
+  /**
+   * Contract parties table - stores parties involved in contracts
+   */
+  contract_parties: defineTable({
+    /** Party name */
+    name: v.string(),
+    /** Party type */
+    type: v.union(
+      v.literal("client"),
+      v.literal("vendor"),
+      v.literal("partner"),
+      v.literal("employee"),
+      v.literal("contractor"),
+      v.literal("other")
+    ),
+    /** Party role */
+    role: v.string(),
+    /** Contract ID */
+    contractId: v.id("contracts"),
+    /** Party email */
+    email: v.optional(v.string()),
+    /** Party phone */
+    phone: v.optional(v.string()),
+    /** Party address */
+    address: v.optional(v.string()),
+    /** Signed at timestamp */
+    signedAt: v.optional(v.number()),
+    /** Whether party has signed */
+    hasSigned: v.boolean(),
+    /** Creation timestamp */
+    createdAt: v.number(),
+  })
+    .index("by_contract", ["contractId"]),
+
+  /**
+   * Contract revisions table - stores contract revision history
+   */
+  contract_revisions: defineTable({
+    /** Revision content */
+    content: v.string(),
+    /** Revision creation timestamp */
+    createdAt: v.number(),
+    /** Revision summary */
+    summary: v.string(),
+    /** Revision version */
+    version: v.string(),
+    /** Revision author user ID */
+    authorId: v.id("users"),
+    /** Contract ID */
+    contractId: v.id("contracts"),
+    /** Changes made in this revision */
+    changes: v.array(
+      v.object({
+        field: v.string(),
+        oldValue: v.optional(v.string()),
+        newValue: v.string(),
+        description: v.optional(v.string()),
+      })
+    ),
+  })
+    .index("by_contract", ["contractId"])
+    .index("by_version", ["contractId", "version"]),
+
+  /**
+   * Contract attachments table - stores contract attachments
+   */
+  contract_attachments: defineTable({
+    /** File name */
+    fileName: v.string(),
+    /** File type */
+    fileType: v.string(),
+    /** File size */
+    fileSize: v.number(),
+    /** File URL */
+    fileUrl: v.string(),
+    /** Description */
+    description: v.optional(v.string()),
+    /** Uploaded by user ID */
+    uploadedBy: v.id("users"),
+    /** Contract ID */
+    contractId: v.id("contracts"),
+    /** Attachment creation timestamp */
+    createdAt: v.number(),
+  })
+    .index("by_contract", ["contractId"]),
+
+  /**
+   * Contract notifications table - stores notifications for contracts
+   */
+  contract_notifications: defineTable({
+    /** Contract ID */
+    contractId: v.optional(v.id("contracts")),
+    /** User ID */
+    userId: v.id("users"),
+    /** Notification type */
+    type: v.union(
+      v.literal("contract_created"),
+      v.literal("contract_updated"),
+      v.literal("approval_required"),
+      v.literal("contract_approved"),
+      v.literal("contract_rejected"),
+      v.literal("contract_expiring"),
+      v.literal("contract_expired"),
+      v.literal("signature_required"),
+      v.literal("contract_signed")
+    ),
+    /** Notification title */
+    title: v.string(),
+    /** Notification message */
+    message: v.string(),
+    /** Whether notification is read */
+    isRead: v.boolean(),
+    /** Notification creation timestamp */
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_read_status", ["userId", "isRead"]),
+
+  /**
+   * Contract approvals table - stores contract approval requests
+   */
+  contract_approvals: defineTable({
+    /** Contract ID */
+    contractId: v.id("contracts"),
+    /** Approver user ID */
+    approverId: v.id("users"),
+    /** Approval status */
+    status: v.union(
+      v.literal("pending"),
+      v.literal("approved"),
+      v.literal("rejected"),
+      v.literal("withdrawn")
+    ),
+    /** Approval comments */
+    comments: v.optional(v.string()),
+    /** Approved at timestamp */
+    approvedAt: v.optional(v.number()),
+    /** Completed at timestamp */
+    completedAt: v.optional(v.number()),
+    /** Approval creation timestamp */
+    createdAt: v.number(),
+  })
+    .index("by_contract", ["contractId"])
+    .index("by_approver", ["approverId"]),
 });

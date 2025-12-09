@@ -1,11 +1,32 @@
 "use node";
-import { action } from "../_generated/server";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import { v } from "convex/values";
 import { api } from "../_generated/api";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { action } from "../_generated/server";
 
 // Using centralized prompts from convex/prompts.ts
 // The prompt template is fetched using: await ctx.runQuery(api.prompts.getPartyExtractionPrompt, {})
+
+/**
+ * Validates and retrieves the Google API key from environment variables
+ * @throws Error if no valid API key is found
+ * @return The validated API key
+ */
+function getValidatedApiKey(): string {
+  const apiKey = process.env.GOOGLE_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  
+  if (!apiKey) {
+    throw new Error(
+      "Google API key not found. Please set GOOGLE_API_KEY or GOOGLE_GENERATIVE_AI_API_KEY in your environment variables."
+    );
+  }
+  
+  if (!apiKey.startsWith("AIza") || apiKey.length < 39) {
+    throw new Error("Invalid Google API key format.");
+  }
+  
+  return apiKey;
+}
 
 /**
  * Parses retry delay from Google API error response
@@ -114,10 +135,8 @@ async function extractPartiesFromDocument(
     throw new Error("Document content is empty");
   }
 
-  const apiKey = process.env.GOOGLE_API_KEY_1!;
-  if (!apiKey) {
-    throw new Error("GOOGLE_API_KEY is not set");
-  }
+  // Validate API key before processing
+  const apiKey = getValidatedApiKey();
 
   // Get the centralized prompt template
   const promptTemplate = await ctx.runQuery(
@@ -132,7 +151,13 @@ async function extractPartiesFromDocument(
   );
 
   const genAI = new GoogleGenerativeAI(apiKey);
-  const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+  const model = genAI.getGenerativeModel({
+    model: "gemini-2.5-flash",
+    generationConfig: {
+      temperature: 0.1,
+      maxOutputTokens: 500,
+    }
+  });
 
   let attempts = 0;
   const maxRetries = 3; // Reduce retries for faster failure

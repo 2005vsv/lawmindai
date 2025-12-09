@@ -1,25 +1,24 @@
 "use client";
 
-import * as React from "react";
-import { Shield, Search, LogOut, Command } from "lucide-react";
 import Logo from "@/components/shared/logo";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { ModeToggle } from "@/components/shared/mode-toggle";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
   DropdownMenuSeparator,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { useUser, useClerk } from "@clerk/nextjs";
+import { Command, LogOut, Search } from "lucide-react";
+import * as React from "react";
 
 /**
  * Top Navigation Bar Component
@@ -48,8 +47,10 @@ export function TopNavigation({
   searchQuery: string;
   setSearchQuery: (query: string) => void;
 }) {
-  const { user } = useUser();
-  const { signOut } = useClerk();
+  // const { user } = useUser(); // Temporarily disabled for testing
+  // const { signOut } = useClerk(); // Temporarily disabled for testing
+  const user = { firstName: "Test", lastName: "User", primaryEmailAddress: { emailAddress: "test@example.com" } }; // Mock user for testing
+  const signOut = () => console.log("Sign out clicked"); // Mock sign out for testing
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
 
@@ -66,8 +67,8 @@ export function TopNavigation({
     return () => document.removeEventListener("keydown", down);
   }, []);
 
-  // Only render after mount and when user is available
-  if (!mounted || !user) return null;
+  // Only render after mount
+  if (!mounted) return null;
 
   const firstName = user.firstName || "";
   const lastName = user.lastName || "";

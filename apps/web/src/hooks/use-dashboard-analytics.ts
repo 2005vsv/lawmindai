@@ -1,9 +1,8 @@
-import { useMemo } from "react";
+import type { UserResource } from "@clerk/types";
 import { useQuery } from "convex/react";
-import { useUser } from "@clerk/nextjs";
+import { AlertTriangle, BarChart3, FileText, TrendingUp } from "lucide-react";
+import { useMemo } from "react";
 import { api } from "../../convex/_generated/api";
-import { FileText, TrendingUp, AlertTriangle, BarChart3 } from "lucide-react";
-
 /**
  * Analysis data interface for the analytics hook (legacy compatibility)
  */
@@ -59,12 +58,14 @@ interface UseDashboardAnalyticsReturn {
  * metrics and analytics cards for the dashboard. It replaces the previous mock data
  * implementation with actual user-specific data.
  *
+ * @param user - The authenticated user object from Clerk
  * @param analyses - Legacy parameter for backward compatibility, now unused
  * @returns Object containing calculated metrics and formatted analytics cards
  *
  * @example
  * ```tsx
- * const { metrics, analyticsCards, isLoading } = useDashboardAnalytics()
+ * const { user } = useUser();
+ * const { metrics, analyticsCards, isLoading } = useDashboardAnalytics(user)
  *
  * if (isLoading) return <LoadingSpinner />
  *
@@ -78,15 +79,14 @@ interface UseDashboardAnalyticsReturn {
  * ```
  */
 export const useDashboardAnalytics = (
+  user?: UserResource | null,
   analyses?: AnalysisData[]
 ): UseDashboardAnalyticsReturn => {
-  const { user } = useUser();
-
   // Only run the query if user is loaded and authenticated
   const shouldFetch = !!user?.id;
   const analyticsStats = useQuery(
     api.analytics.getAnalyticsStats,
-    shouldFetch ? { userId: user.id } : "skip"
+    shouldFetch ? { userId: user.id } : {}
   );
 
   // Memoize metrics only when analyticsStats changes

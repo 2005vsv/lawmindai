@@ -1,16 +1,25 @@
-import { query } from "./_generated/server";
 import { v } from "convex/values";
+import { query } from "./_generated/server";
 
 /**
  * Gets comprehensive analytics data for dashboard charts
- * @param userId - The Clerk user ID to get analytics for
- * @return Object containing all chart data needed for dashboard
+ * @param userId - The Clerk user ID to get analytics for (optional)
+ * @return Object containing all chart data needed for dashboard, or empty data if no userId
  */
 export const getDashboardAnalytics = query({
   args: {
-    userId: v.string(),
+    userId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    if (!args.userId) {
+      return {
+        weeklyActivity: [],
+        riskDistribution: [],
+        documentVolume: [],
+        monthlyAnalysis: [],
+      };
+    }
+
     const user = await ctx.db
       .query("users")
       .filter((q) => q.eq(q.field("userId"), args.userId))
@@ -223,14 +232,23 @@ export const getDashboardAnalytics = query({
 
 /**
  * Gets quick stats for analytics cards
- * @param userId - The Clerk user ID to get stats for
- * @return Object containing key metrics for analytics cards
+ * @param userId - The Clerk user ID to get stats for (optional)
+ * @return Object containing key metrics for analytics cards, or default values if no userId
  */
 export const getAnalyticsStats = query({
   args: {
-    userId: v.string(),
+    userId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    if (!args.userId) {
+      return {
+        totalDocuments: 0,
+        totalAnalyses: 0,
+        avgRiskScore: 0,
+        recentActivity: 0,
+      };
+    }
+
     const user = await ctx.db
       .query("users")
       .filter((q) => q.eq(q.field("userId"), args.userId))

@@ -15,6 +15,7 @@ const isPublicRoute = createRouteMatcher([
 ]);
 
 export default clerkMiddleware(async (auth, req) => {
+  // Always protect non-public routes
   if (!isPublicRoute(req)) {
     await auth.protect();
   }

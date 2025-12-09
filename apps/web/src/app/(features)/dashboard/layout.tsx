@@ -1,6 +1,6 @@
 "use client";
 
-import { SyncUserOnLoad } from "@/components/feature-pages/dashboard";
+// import { SyncUserOnLoad } from "@/components/feature-pages/dashboard"; // Temporarily disabled for testing without authentication
 
 export default function DashboardLayout({
   children,
@@ -9,7 +9,7 @@ export default function DashboardLayout({
 }) {
   return (
     <>
-      <SyncUserOnLoad />
+      {/* <SyncUserOnLoad /> */} {/* Temporarily disabled for testing without authentication */}
       {children}
     </>
   );

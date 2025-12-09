@@ -17,6 +17,7 @@ import type * as actions_analyzeDocument from "../actions/analyzeDocument.js";
 import type * as actions_chat from "../actions/chat.js";
 import type * as actions_checkLegalDocument from "../actions/checkLegalDocument.js";
 import type * as actions_extractParties from "../actions/extractParties.js";
+import type * as actions_listGeminimodels from "../actions/listGeminimodels.js";
 import type * as actions_pdfGeneration from "../actions/pdfGeneration.js";
 import type * as actions_processDocument from "../actions/processDocument.js";
 import type * as analyses from "../analyses.js";
@@ -35,6 +36,7 @@ import type * as http from "../http.js";
 import type * as internal_ from "../internal.js";
 import type * as prompts from "../prompts.js";
 import type * as users from "../users.js";
+import type * as utils from "../utils.js";
 
 /**
  * A utility for referencing Convex functions in your app's API.
@@ -49,6 +51,7 @@ declare const fullApi: ApiFromModules<{
   "actions/chat": typeof actions_chat;
   "actions/checkLegalDocument": typeof actions_checkLegalDocument;
   "actions/extractParties": typeof actions_extractParties;
+  "actions/listGeminimodels": typeof actions_listGeminimodels;
   "actions/pdfGeneration": typeof actions_pdfGeneration;
   "actions/processDocument": typeof actions_processDocument;
   analyses: typeof analyses;
@@ -67,6 +70,7 @@ declare const fullApi: ApiFromModules<{
   internal: typeof internal_;
   prompts: typeof prompts;
   users: typeof users;
+  utils: typeof utils;
 }>;
 export declare const api: FilterApi<
   typeof fullApi,

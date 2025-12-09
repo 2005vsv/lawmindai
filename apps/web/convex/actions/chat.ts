@@ -1,10 +1,10 @@
 "use node";
 
-import { action } from "../_generated/server";
-import { v } from "convex/values";
-import { api } from "../_generated/api";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { GoogleGenerativeAIEmbeddings } from "@langchain/google-genai";
+import { v } from "convex/values";
+import { api } from "../_generated/api";
+import { action } from "../_generated/server";
 
 // Using centralized prompts from convex/prompts.ts
 // The prompt template is fetched using: await ctx.runQuery(api.prompts.getChatPrompt, {})
@@ -61,7 +61,7 @@ export const chat = action({
 
     const messageEmbedding = await embeddings.embedQuery(message);
 
-    const { dotProduct, cleanAIResponseText } = await import("@/lib/utils");
+    const { dotProduct, cleanAIResponseText } = await import("../utils");
     const similarity = dotProduct(messageEmbedding, document.vectorEmbedding);
 
     const conversationHistory =

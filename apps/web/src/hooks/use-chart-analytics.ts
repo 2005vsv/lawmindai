@@ -1,5 +1,4 @@
 import { useQuery } from "convex/react";
-import { useUser } from "@clerk/nextjs";
 import { api } from "../../convex/_generated/api";
 
 /**
@@ -57,18 +56,19 @@ export interface ChartData {
  * @returns Object containing chart data and utility functions
  */
 export function useChartAnalytics() {
-  const { user } = useUser();
+  // const { user } = useUser(); // Temporarily disabled for testing
+  const user = { id: "test-user-id" }; // Mock user for testing
 
   // Fetch analytics data from Convex
   const analyticsData = useQuery(
     api.analytics.getDashboardAnalytics,
-    user?.id ? { userId: user.id } : "skip"
+    user?.id ? { userId: user.id } : {}
   );
 
   // Fetch additional stats for analytics cards
   const analyticsStats = useQuery(
     api.analytics.getAnalyticsStats,
-    user?.id ? { userId: user.id } : "skip"
+    user?.id ? { userId: user.id } : {}
   );
 
   /**

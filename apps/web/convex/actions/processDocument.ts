@@ -1,18 +1,77 @@
 "use node";
 
-import { action } from "../_generated/server";
-import { v } from "convex/values";
-import { ConvexError } from "convex/values";
-import { api } from "../_generated/api";
-import axios from "axios";
-import fs from "fs/promises";
-import os from "os";
-import path from "path";
 import { PDFLoader } from "@langchain/community/document_loaders/fs/pdf";
+import { GoogleGenerativeAIEmbeddings } from "@langchain/google-genai";
+import axios from "axios";
+import { ConvexError, v } from "convex/values";
+import fs from "fs/promises";
 import { TextLoader } from "langchain/document_loaders/fs/text";
 import { RecursiveCharacterTextSplitter } from "langchain/text_splitter";
-import { GoogleGenerativeAIEmbeddings } from "@langchain/google-genai";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import os from "os";
+import path from "path";
+import { api } from "../_generated/api";
+import { action } from "../_generated/server";
+
+/**
+ * Validates and retrieves the Google API key from environment variables
+ * Checks both GOOGLE_API_KEY and GOOGLE_GENERATIVE_AI_API_KEY
+ * @throws Error if no valid API key is found
+ * @return The validated API key
+ */
+function getValidatedApiKey(): string {
+  const apiKey = process.env.GOOGLE_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+
+  if (!apiKey) {
+    throw new Error(
+      "Google API key not found. Please set GOOGLE_API_KEY or GOOGLE_GENERATIVE_AI_API_KEY in your environment variables."
+    );
+  }
+
+  // Validate API key format (should start with AIza and be a reasonable length)
+  if (!apiKey.startsWith("AIza") || apiKey.length < 35) {
+    throw new Error(
+      "Invalid Google API key format. Please check your API key configuration."
+    );
+  }
+
+  return apiKey;
+}
+
+/**
+ * Implements exponential backoff retry logic for API calls
+ * @param fn - The async function to retry
+ * @param maxRetries - Maximum number of retry attempts
+ * @param baseDelay - Base delay in milliseconds
+ * @return The result of the function call
+ */
+async function retryWithBackoff<T>(
+  fn: () => Promise<T>,
+  maxRetries: number = 3,
+  baseDelay: number = 1000
+): Promise<T> {
+  let lastError: Error | undefined;
+  
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (error: any) {
+      lastError = error;
+      
+      // Don't retry on non-retryable errors
+      if (error.status && ![429, 500, 502, 503, 504].includes(Number(error.status))) {
+        throw error;
+      }
+      
+      if (attempt < maxRetries - 1) {
+        const delay = baseDelay * Math.pow(2, attempt) + Math.random() * 1000;
+        console.log(`Retry attempt ${attempt + 1}/${maxRetries} after ${delay.toFixed(0)}ms`);
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+    }
+  }
+  
+  throw lastError || new Error("Max retries exceeded");
+}
 
 /**
  * Processes an uploaded document by extracting text content and generating vector embeddings

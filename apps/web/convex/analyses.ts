@@ -1,5 +1,5 @@
-import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
+import { mutation, query } from "./_generated/server";
 
 /**
  * Creates a new analysis for a document
@@ -106,14 +106,18 @@ export const getLatestAnalysisForDocument = query({
 /**
  * Gets the latest unique analysis for each document owned by a user
  * Returns one analysis per unique document title, with the most recent analysis for each title
- * @param userId - The Clerk user ID
- * @return Array of the latest analyses, one per unique document title
+ * @param userId - The Clerk user ID (optional)
+ * @return Array of the latest analyses, one per unique document title, or empty array if no userId
  */
 export const getLatestUniqueAnalysesForUser = query({
   args: {
-    userId: v.string(),
+    userId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    if (!args.userId) {
+      return [];
+    }
+
     const user = await ctx.db
       .query("users")
       .filter((q) => q.eq(q.field("userId"), args.userId))

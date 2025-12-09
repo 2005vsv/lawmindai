@@ -1,12 +1,12 @@
 "use client";
-import { useMemo, useEffect } from "react";
-import { useQuery } from "convex/react";
-import { useUser } from "@clerk/nextjs";
-import { api } from "../../convex/_generated/api";
-import { formatDateForDisplay } from "@/lib";
 import type { DocumentEntry } from "@/lib";
-import type { Id } from "../../convex/_generated/dataModel";
+import { formatDateForDisplay } from "@/lib";
 import { useAnalysisStore } from "@/store/analysis.store";
+import type { UserResource } from "@clerk/types";
+import { useQuery } from "convex/react";
+import { useEffect, useMemo } from "react";
+import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
 
 /**
  * Custom hook for unified document and analysis data
@@ -17,22 +17,21 @@ import { useAnalysisStore } from "@/store/analysis.store";
  * with the latest data for caching and performance.
  *
  * @param userId - The user ID to fetch documents for
+ * @param user - The authenticated user object from Clerk
  * @returns Object containing unified documents, loading state, and error
  */
-export function useUnifiedDocuments(userId?: string) {
-  const { user } = useUser();
+export function useUnifiedDocuments(userId?: string, user?: UserResource | null) {
   const { analyses: storeAnalyses, addOrUpdateAnalysis } = useAnalysisStore();
 
-  // Fetch all documents for the user
+  // Always call useQuery hooks in the same order to maintain hook rules
   const documents = useQuery(
     api.documents.getDocuments,
-    userId ? { userId } : "skip"
+    userId ? { userId } : {}
   );
 
-  // Fetch all analyses for the user
   const analyses = useQuery(
     api.analyses.getLatestUniqueAnalysesForUser,
-    userId ? { userId } : "skip"
+    userId ? { userId } : {}
   );
 
   // Create a map of document ID to analysis for quick lookup

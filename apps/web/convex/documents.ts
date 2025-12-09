@@ -1,19 +1,60 @@
-import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
-import { ConvexError } from "convex/values";
-import { processDocument } from "./actions/processDocument";
+import { ConvexError, v } from "convex/values";
 import { api } from "./_generated/api";
+import { mutation, query } from "./_generated/server";
+
+/**
+ * Creates or retrieves a user record in Convex based on Clerk user ID
+ * @param userId - The Clerk user ID
+ * @param name - User's display name
+ * @param email - User's email address
+ * @param avatar - User's avatar URL
+ * @return The user ID
+ */
+export const createUserIfNotExists = mutation({
+  args: {
+    userId: v.string(),
+    name: v.string(),
+    email: v.string(),
+    avatar: v.string(),
+  },
+  handler: async (ctx, args) => {
+    // Check if user already exists
+    const existingUser = await ctx.db
+      .query("users")
+      .filter((q) => q.eq(q.field("userId"), args.userId))
+      .first();
+
+    if (existingUser) {
+      return existingUser._id;
+    }
+
+    // Create new user
+    const userId = await ctx.db.insert("users", {
+      userId: args.userId,
+      name: args.name,
+      email: args.email,
+      avatar: args.avatar,
+      role: "user",
+    });
+
+    return userId;
+  },
+});
 
 /**
  * Retrieves all documents owned by a specific user
- * @param userId - The Clerk user ID
- * @return Array of documents owned by the user
+ * @param userId - The Clerk user ID (optional)
+ * @return Array of documents owned by the user, or empty array if no userId
  */
 export const getDocuments = query({
   args: {
-    userId: v.string(),
+    userId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    if (!args.userId) {
+      return [];
+    }
+
     const user = await ctx.db
       .query("users")
       .filter((q) => q.eq(q.field("userId"), args.userId))
@@ -56,26 +97,36 @@ export const getDocument = query({
  * Creates a new document record before file upload
  * @param title - The title of the document
  * @param userId - The Clerk user ID
+ * @param userName - The user's display name
+ * @param userEmail - The user's email address
+ * @param userAvatar - The user's avatar URL
  * @param fileType - The MIME type of the file
  * @param fileSize - The size of the file in bytes
  * @return The ID of the created document
- * @throws ConvexError if user is not found
  */
-export const createDocument = mutation({
+export const createDocument: any = mutation({
   args: {
     title: v.string(),
     userId: v.string(),
+    userName: v.string(),
+    userEmail: v.string(),
+    userAvatar: v.string(),
     fileType: v.string(),
     fileSize: v.number(),
   },
   handler: async (ctx, args) => {
-    const user = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("userId"), args.userId))
-      .first();
+    // Ensure user exists in Convex database
+    const userId = await ctx.runMutation(api.documents.createUserIfNotExists, {
+      userId: args.userId,
+      name: args.userName,
+      email: args.userEmail,
+      avatar: args.userAvatar,
+    });
 
+    // Get the user object
+    const user = await ctx.db.get(userId);
     if (!user) {
-      throw new ConvexError("User not found");
+      throw new ConvexError("Failed to create or retrieve user");
     }
 
     const documentId = await ctx.db.insert("documents", {
@@ -148,17 +199,16 @@ export const updateDocumentWithFileUrl = mutation({
     console.log(
       `[UpdateDocument] Starting document processing for ${args.documentId}`
     );
-    ctx.scheduler
-      .runAfter(0, api.actions.processDocument.processDocument, {
+    
+    // Schedule processing asynchronously to avoid handler timeout
+    // Using runAfter with a small delay to ensure mutation completes first
+    await ctx.scheduler.runAfter(
+      100, // 100ms delay to ensure mutation is committed
+      api.actions.processDocument.processDocument,
+      {
         documentId: args.documentId,
-      })
-      .catch((err: Error) => {
-        console.error("Error processing document:", err);
-        ctx.db.patch(args.documentId, {
-          status: "failed",
-          updatedAt: Date.now(),
-        });
-      });
+      }
+    );
 
     return args.documentId;
   },
